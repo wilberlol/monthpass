@@ -6,6 +6,8 @@ import dev.wilber.monthpass.config.ConfigManager;
 import dev.wilber.monthpass.database.PlayerCardData;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -25,8 +27,12 @@ public class FlyManager {
      */
     private final Set<UUID> granted = ConcurrentHashMap.newKeySet();
 
+    /** 玩家用 /mp fly off 自行關掉月卡飛行（存在玩家 PDC，重登／重啟都保留）。 */
+    private final NamespacedKey optOutKey;
+
     public FlyManager(MonthPass plugin, CardManager cardManager, ConfigManager configManager) {
         this.plugin = plugin;
+        this.optOutKey = new NamespacedKey(plugin, "fly_off");
         this.cardManager = cardManager;
         this.configManager = configManager;
     }
@@ -66,7 +72,7 @@ public class FlyManager {
         if (!configManager.isFlyModuleEnabled()) return;
         if (player.hasPermission("monthpass.fly.bypass")) return;
 
-        boolean canFly = shouldHaveFly(player);
+        boolean canFly = shouldHaveFly(player) && !isOptedOut(player);
 
         if (canFly) {
             if (!player.getAllowFlight()) {
@@ -107,7 +113,7 @@ public class FlyManager {
         if (!configManager.isFlyModuleEnabled()) return;
         if (player.hasPermission("monthpass.fly.bypass")) return;
 
-        if (shouldHaveFly(player) && !player.getAllowFlight()) {
+        if (shouldHaveFly(player) && !isOptedOut(player) && !player.getAllowFlight()) {
             player.setAllowFlight(true);
             granted.add(player.getUniqueId());
         }
@@ -152,6 +158,29 @@ public class FlyManager {
      * 給予玩家飛行（/monthpass fly 指令呼叫）。
      * @return true 代表成功授予，false 代表此世界無飛行資格
      */
+    public boolean isOptedOut(Player player) {
+        return player.getPersistentDataContainer().has(optOutKey, PersistentDataType.BYTE);
+    }
+
+    /**
+     * 玩家自行關閉月卡飛行：之後登入、換世界、定期補正都不再自動開（鞘翅、摔落、成就統計恢復正常）。
+     * 這是玩家主動要求，所以就算 granted 裡沒有（例如重啟後沿用存檔的 mayfly）也一併關掉。
+     */
+    public void optOut(Player player) {
+        player.getPersistentDataContainer().set(optOutKey, PersistentDataType.BYTE, (byte) 1);
+        granted.remove(player.getUniqueId());
+        GameMode gm = player.getGameMode();
+        if (gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR) return;
+        if (player.isFlying()) player.setFlying(false);
+        player.setAllowFlight(false);
+    }
+
+    /** 取消自行關閉；回傳在目前世界是否立即開啟。 */
+    public boolean optIn(Player player) {
+        player.getPersistentDataContainer().remove(optOutKey);
+        return grantFly(player);
+    }
+
     public boolean grantFly(Player player) {
         if (!shouldHaveFly(player)) return false;
         player.setAllowFlight(true);

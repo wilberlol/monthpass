@@ -71,7 +71,7 @@ public class MonthPassCommand implements CommandExecutor, TabCompleter {
             case "buy":
                 return handleBuy(sender, args);
             case "fly":
-                return handleFly(sender);
+                return handleFly(sender, args);
             case "makeup": { // /mp makeup <玩家> <張數>：補簽卡由獎勵指令發放（管理員／console）
                 if (!hasAdminPermission(sender) || args.length < 3) return true;
                 Player t = Bukkit.getPlayerExact(args[1]);
@@ -264,7 +264,8 @@ public class MonthPassCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    private boolean handleFly(CommandSender sender) {
+    /** /mp fly [on|off]：不帶參數就切換。關掉後不會再自動開（鞘翅滑翔、摔落、成就統計恢復正常）。 */
+    private boolean handleFly(CommandSender sender, String[] args) {
         if (!(sender instanceof Player)) {
             sender.sendMessage(configManager.getMessage("console-not-allowed"));
             return true;
@@ -276,7 +277,12 @@ public class MonthPassCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (flyManager.grantFly(player)) {
+        String mode = args.length > 1 ? args[1].toLowerCase() : "";
+        boolean turnOn = mode.equals("on") || (!mode.equals("off") && flyManager.isOptedOut(player));
+        if (!turnOn) {
+            flyManager.optOut(player);
+            player.sendMessage(configManager.getMessage("fly-disabled"));
+        } else if (flyManager.optIn(player)) {
             player.sendMessage(configManager.getMessage("fly-enabled"));
         } else {
             player.sendMessage(configManager.getMessage("fly-no-permission",
@@ -523,6 +529,8 @@ public class MonthPassCommand implements CommandExecutor, TabCompleter {
                 case "give":
                 case "set":
                 case "remove":
+                case "fly":
+                    return filterStartsWith(Arrays.asList("on", "off"), args[1]);
                 case "check":
                     return Bukkit.getOnlinePlayers().stream()
                             .map(Player::getName)

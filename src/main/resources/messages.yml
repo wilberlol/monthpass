@@ -37,6 +37,7 @@ reload-success: '&aMonthPass 已重新載入。'
 
 fly-enabled: '&a飛行已開啟！在此世界使用月卡飛行中。'
 fly-no-permission: '&c你在世界 &e{world} &c沒有月卡飛行權限。'
+fly-disabled: '&e月卡飛行已關閉，鞘翅、摔落與成就統計恢復正常。再輸入 &f/mp fly &e可重新開啟。'
 fly-module-disabled: '&c飛行模組目前已停用。'
 
 buy-success: '&a購買成功！獲得 &6{card} &ax &e{days} &a天，花費 &e{price}&a。'
@@ -46,7 +47,7 @@ buy-no-playerpoints: '&c伺服器尚未安裝 PlayerPoints 插件，無法購買
 buy-insufficient-funds: '&c積分/餘額不足！購買 &6{card} &c需要 &e{price}&c，你目前有 &e{balance}&c。'
 
 help-header: '&6===== MonthPass 指令說明 ====='
-help-fly: '&e/monthpass fly &7- 開啟月卡飛行'
+help-fly: '&e/monthpass fly [on|off] &7- 開關月卡飛行（關掉才能用鞘翅、計算鞘翅成就）'
 help-buy: '&e/monthpass buy <月卡> &7- 購買月卡'
 help-give: '&e/monthpass give <玩家> <月卡> <天數> &7- 給予月卡'
 help-set: '&e/monthpass set <玩家> <月卡> <天數> &7- 設定剩餘天數'
